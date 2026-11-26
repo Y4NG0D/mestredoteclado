@@ -432,7 +432,9 @@
         body.blind .key.active span{color:inherit}
         body.blind #finger-hint{display:none}
     
-        html.light-theme { filter: invert(.93) hue-rotate(180deg); }
+        html.light-theme body { background: #f1f5f9 !important; }
+        html.light-theme nav, html.light-theme footer, html.light-theme .screen { filter: invert(.93) hue-rotate(180deg); }
+        .wrong-flash { background: rgba(239, 68, 68, .5); }
         #certificate { display: none; }
         @media print {
             body > *:not(#certificate) { display: none !important; }
@@ -471,7 +473,7 @@
             <button id="btn-music-toggle" aria-label="Música de fundo" aria-pressed="true" class="p-2 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 transition" onclick="AudioEngine.toggleMusic()" title="Música de fundo"><i class="fa-solid fa-music"></i></button>
             
             <!-- Botão de Áudio -->
-            <button id="btn-audio-toggle" aria-label="Ligar ou desligar o som" aria-pressed="false" class="p-2 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 transition" onclick="AudioEngine.toggleAudio()" title="Efeitos sonoros das teclas">
+            <button id="btn-audio-toggle" aria-label="Efeitos sonoros das teclas" aria-pressed="false" class="p-2 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 transition" onclick="AudioEngine.toggleAudio()" title="Efeitos sonoros das teclas">
                 <i class="fa-solid fa-volume-up"></i>
             </button>
             
@@ -551,7 +553,7 @@
                 </button>
                 <button type="button" class="w-full text-left bg-gray-800 rounded-xl p-4 border border-gray-700 hover:border-indigo-500 transition" onclick="Engine.startMode('shortcuts')">
                     <p class="font-bold text-indigo-400"><i class="fa-brands fa-windows mr-1"></i> Atalhos do Windows</p>
-                    <p class="text-xs text-gray-400 mt-1">Ctrl+C, Ctrl+V, Ctrl+Z e mais: 12 atalhos por rodada, do básico ao avançado.</p>
+                    <p class="text-xs text-gray-400 mt-1">Ctrl+C, Ctrl+V, Ctrl+Z e mais: 12 atalhos por rodada, do básico ao avançado. Padrão universal (no Word em português alguns diferem).</p>
                 </button>
                 <h3 class="text-lg font-bold pt-2 text-gray-200"><i class="fa-solid fa-medal mr-2 text-yellow-400"></i> Desafios para quem já digita</h3>
                 <div class="grid sm:grid-cols-3 gap-4">
@@ -1948,6 +1950,8 @@
 
             toggle(k) {
                 this.prefs[k] = !this.prefs[k];
+                if (this.prefs[k] && k === 'light') this.prefs.contrast = false;
+                if (this.prefs[k] && k === 'contrast') this.prefs.light = false;
                 this.apply();
                 try { localStorage.setItem(A11Y_KEY, JSON.stringify(this.prefs)); } catch (err) { /* ignorar */ }
             },
@@ -2093,6 +2097,7 @@
             pickMelody() {
                 let i;
                 do { i = Math.floor(Math.random() * MELODIES.length); } while (i === this.lastMel && MELODIES.length > 1);
+                clearTimeout(this.unduckT);
                 this.lastMel = i; this.melody = MELODIES[i]; this.mi = 0;
                 this.keyShift = this.melody.name === 'Canon em Ré' ? 2 : 0; // fundo na mesma tonalidade da melodia
                 UI.notify('♪ Melodia desta partida: ' + this.melody.name);
@@ -2102,6 +2107,7 @@
             duck(ms = 2500) {
                 if (!this.ready || !this.bgLead) return;
                 clearTimeout(this.duckT);
+                clearTimeout(this.unduckT);
                 this.bgMusic.releaseAll(); this.bgLead.triggerRelease(); // corta o que ainda soa: nada de notas do fundo sob a melodia
                 this.bgMusic.volume.rampTo(-80, 0.05); this.bgLead.volume.rampTo(-80, 0.05);
                 this.duckT = setTimeout(() => this.unduck(), ms);
@@ -2195,7 +2201,7 @@
             },
             syncButtons() {
                 const b = document.getElementById('btn-audio-toggle'), m = document.getElementById('btn-music-toggle');
-                b.setAttribute('aria-pressed', String(!this.enabled));
+                b.setAttribute('aria-pressed', String(this.enabled));
                 b.innerHTML = `<i class="fa-solid fa-${this.enabled ? 'volume-up' : 'volume-xmark'}"></i>`;
                 b.classList.toggle('text-red-400', !this.enabled); b.classList.toggle('text-gray-300', this.enabled);
                 m.setAttribute('aria-pressed', String(this.musicOn !== false));
@@ -2517,6 +2523,7 @@
                         rt.spans[i].className = 'char ' + (i < currentIndex ? (errorsMap.has(i) ? 'typed-wrong' : 'typed-correct') : (i === currentIndex ? 'current' : 'untyped'));
                     }
                     rt.idx = currentIndex;
+                    if (this.flashIdx != null && rt.spans[this.flashIdx]) rt.spans[this.flashIdx].classList.add('wrong-flash');
                     const cur = rt.spans[currentIndex];
                     if (cur) {
                         const top = cur.offsetTop, bottom = top + cur.offsetHeight;
@@ -2651,6 +2658,16 @@
                 // Eventos Nativos
                 window.addEventListener('keydown', (e) => this.handleKeyDown(e));
                 window.addEventListener('keyup', (e) => this.handleKeyUp(e));
+                ['pause-overlay', 'custom-modal'].forEach(id => document.body.appendChild(document.getElementById(id)));
+                document.addEventListener('click', (e) => {
+                    // composedPath: o ícone do botão pode ser trocado durante o clique (ex.: efeitos sonoros)
+                    const path = e.composedPath ? e.composedPath() : [];
+                    const b = path.find(n => n.tagName === 'BUTTON');
+                    if (!b || b.closest('#pause-overlay, #custom-modal')) return;
+                    setTimeout(() => {
+                        if (this.state.active && !this.state.paused) document.getElementById('hidden-input').focus({ preventScroll: true });
+                    }, 0);
+                });
                 // Se a janela perder o foco com uma tecla pressionada, o keyup nunca chega: limpamos tudo
                 window.addEventListener('blur', () => this.physicalKeysDown.clear());
 
@@ -2681,6 +2698,10 @@
              * Rotina de segurança e coleta de lixo (Garbage Collection)
              */
             cleanupAndExit(goToMenu = true) {
+                this.state.paused = false;
+                clearTimeout(this.state.scHintT);
+                const po = document.getElementById('pause-overlay');
+                if (po) po.classList.add('hidden');
                 this.state.active = false;
                 clearInterval(this.state.timerInterval);
                 clearTimeout(this.alertTimer);
@@ -2750,7 +2771,7 @@
                     this.state.scIdx = 0;
                     this.state.text = '•'.repeat(this.state.scList.length);
                     document.getElementById('game-title').textContent = 'Atalhos do Windows';
-                    document.getElementById('game-objective').textContent = 'Aperte a combinação certa. Atalhos reservados pelo navegador (Ctrl+W, Alt+F4, tecla Windows) não são treinados.';
+                    document.getElementById('game-objective').textContent = 'Aperte a combinação certa. Padrão universal (navegador, Bloco de Notas, Google Docs): no Word em português alguns mudam, como negrito e salvar. Ctrl+W, Alt+F4 e a tecla Windows não são treinados.';
                 }
                 else if (modeName === 'custom') {
                     this.state.text = this.customText;
@@ -2880,6 +2901,9 @@
                 w.appendChild(el('p', 'text-gray-300 mb-4', it.desc));
                 const hint = el('p', 'text-3xl font-mono text-sky-300 min-h-[2.5rem]');
                 w.appendChild(hint);
+                const msg = el('p', 'text-red-300 mt-3 min-h-[1.5rem]');
+                msg.id = 'sc-msg';
+                w.appendChild(msg);
                 d.appendChild(w);
                 document.querySelectorAll('.key.active').forEach(k => k.classList.remove('active'));
                 UI.updateHint('');
@@ -2910,7 +2934,8 @@
                     this.breakCombo();
                     AudioEngine.playError();
                     const got = [e.ctrlKey && 'Ctrl', e.shiftKey && 'Shift', e.altKey && 'Alt', e.key.length === 1 ? e.key.toUpperCase() : e.key].filter(Boolean).join(' + ');
-                    UI.updateHint(`Você apertou ${got}. Tente de novo!`);
+                    const sm = document.getElementById('sc-msg');
+                    if (sm) sm.textContent = `Você apertou ${got}. Tente de novo!`;
                     this.updateStatsUI();
                 }
             },
@@ -2921,6 +2946,7 @@
                 const ov = document.getElementById('pause-overlay');
                 if (!s.paused) {
                     s.paused = true; s.pausedAt = Date.now();
+                    clearTimeout(s.scHintT);
                     clearInterval(s.timerInterval);
                     AudioEngine.unduck();
                     ov.classList.remove('hidden');
@@ -2929,6 +2955,7 @@
                     if (s.startTime) { s.startTime += Date.now() - s.pausedAt; s.timerInterval = setInterval(() => this.tick(), 250); }
                     s.paused = false;
                     ov.classList.add('hidden');
+                    if (s.mode === 'shortcuts') this.renderShortcut();
                     document.getElementById('hidden-input').focus({ preventScroll: true });
                 }
             },
@@ -3009,7 +3036,7 @@
                 // Evita que Tab/setas tirem o foco do campo de digitação.
                 // ATENÇÃO: o Espaço NÃO pode ser bloqueado aqui, senão o espaço nunca chega ao campo de texto.
                 const code = e.code || '';
-                if (code === 'Tab' || code.startsWith('Arrow')) {
+                if (!this.state.paused && (code === 'Tab' || code.startsWith('Arrow'))) {
                     e.preventDefault();
                 }
 
@@ -3052,12 +3079,14 @@
                         
                         this.highlightNextExpectedKeys();
                     } else {
+                        s.deadErrAt = Date.now();
                         this.registerError('Technique', true);
                         this.breakCombo();
                         this.signalTechniqueError();
                     }
                 } else {
                     // Bateu o acento na hora errada ou o acento errado
+                    s.deadErrAt = Date.now();
                     this.registerError(code, true);
                     this.breakCombo();
                     this.signalTechniqueError();
@@ -3210,12 +3239,14 @@
                 this.flashKey(this.lastCode, 'wrong');
                 this.breakCombo();
 
-                s.errorsCount++;
+                const forgive = s.deadErrAt && Date.now() - s.deadErrAt < 3000; // erro de acento já contado no keydown
+                s.deadErrAt = 0;
+                if (!forgive) s.errorsCount++;
                 s.charErrorsLog.set(s.currentIndex, true);
                 s.deadKeyPending = null; // o acento pendente foi consumido pelo S.O.
 
                 const info = analyzeChar(targetChar);
-                this.registerError(info ? info.code : 'Unknown');
+                if (!forgive) this.registerError(info ? info.code : 'Unknown');
 
                 if (s.mode === 'rush') {
                     // Rush não para pra corrigir: o caractere é pulado
@@ -3223,11 +3254,14 @@
                     if (s.currentIndex >= s.text.length) this.extendRushText(); // antes a sessão encerrava sozinha aqui
                 } else {
                     // Outros modos piscam a letra para correção coercitiva
-                    const el = document.querySelector('#text-display .current');
-                    if (el) {
-                        el.classList.add('bg-red-500/50');
-                        setTimeout(() => el.classList.remove('bg-red-500/50'), 200);
-                    }
+                    const fi = s.currentIndex;
+                    UI.flashIdx = fi;
+                    setTimeout(() => {
+                        if (UI.flashIdx !== fi) return;
+                        UI.flashIdx = null;
+                        const sp = UI._rt && UI._rt.spans[fi];
+                        if (sp) sp.classList.remove('wrong-flash');
+                    }, 200);
                 }
 
                 UI.renderText(s.text, s.currentIndex, s.charErrorsLog);
@@ -3300,7 +3334,7 @@
                 const { wpm, acc } = this.calcStats(mins > 0.05 ? mins : 0);
 
                 document.getElementById('stat-time').textContent = formatTime(s.timeRemaining);
-                document.getElementById('stat-wpm').textContent = wpm;
+                document.getElementById('stat-wpm').textContent = s.mode === 'shortcuts' ? '-' : wpm;
                 document.getElementById('stat-acc').textContent = acc + '%';
                 document.getElementById('stat-errors').textContent = s.errorsCount;
             },
@@ -3314,7 +3348,8 @@
                 if (!s.active) return; // evita finalizar duas vezes (ex: fim do texto e do tempo juntos)
                 s.active = false;
                 clearInterval(s.timerInterval);
-                setTimeout(() => AudioEngine.unduck(), 1800); // deixa o acorde de vitória soar sozinho
+                clearTimeout(AudioEngine.unduckT);
+                AudioEngine.unduckT = setTimeout(() => AudioEngine.unduck(), 1800); // deixa o acorde de vitória soar sozinho
 
                 const mins = Math.max(this.getElapsedMins(), 0.05);
                 const { wpm: netWpm, acc, gross: grossWpm } = this.calcStats(mins);
@@ -3380,7 +3415,7 @@
                 const prevRecord = Profile.data.recordWpm;
                 Profile.addXP(earnedXp);
                 Profile.registerSession(s.mode === 'shortcuts' ? 0 : netWpm, s.sessionHeatmap, acc, { chars: s.correctChars, combo: s.maxCombo, perfect: passed && acc === 100 && s.correctChars >= 20, noWpm: s.mode === 'shortcuts' });
-                if (prevRecord > 0 && netWpm > prevRecord) msg += ' Novo recorde pessoal de PPM!';
+                if (s.mode !== 'shortcuts' && prevRecord > 0 && netWpm > prevRecord) msg += ' Novo recorde pessoal de PPM!';
 
                 // Badge "Mestre da Técnica": sessão aprovada, com acentos/Shift/AltGr de fato exigidos e sem erros de técnica
                 if (passed && s.mode !== 'rush' && s.shiftCharsDone >= 5
@@ -3409,7 +3444,7 @@
                 document.getElementById('res-chars').textContent = s.correctChars;
                 document.getElementById('res-errors').textContent = s.errorsCount;
                 document.getElementById('res-xp').textContent = earnedXp;
-                document.getElementById('res-gross').textContent = s.mode === 'shortcuts' ? 'Este modo não mede PPM: contam a precisão e o tempo.' : `PPM = acertos ÷ 5 ÷ minutos (${s.correctChars} acertos em ${(mins * 60).toFixed(1).replace('.', ',')} s). Contando também os erros: ${grossWpm} PPM bruta.`;
+                document.getElementById('res-gross').textContent = s.mode === 'shortcuts' ? 'Este modo não mede PPM: contam a precisão e o tempo.' : `PPM = (${s.mode === 'rush' ? s.correctChars : Math.max(0, s.correctChars - 1)} ÷ 5) ÷ (${(mins * 60).toFixed(1).replace('.', ',')} s ÷ 60)${s.mode === 'rush' ? '' : '. A 1ª tecla só liga o relógio e não conta'}. Contando também os erros: ${grossWpm} PPM bruta.`;
 
                 // Dinamismo de Fluxo
                 const bNext = document.getElementById('btn-next-action');
@@ -3438,8 +3473,8 @@
 
                 if (errs.length === 0) {
                     const p = document.createElement('p');
-                    p.className = 'text-green-400 font-bold text-center col-span-12';
-                    p.textContent = 'Digitação Perfeita, Meus Parabéns!';
+                    p.className = (s.errorsCount > 0 ? 'text-orange-300' : 'text-green-400') + ' font-bold text-center col-span-12';
+                    p.textContent = s.errorsCount > 0 ? `Você errou ${s.errorsCount} tentativa(s) de atalho. Repita a rodada para fixar.` : 'Digitação Perfeita, Meus Parabéns!';
                     hc.appendChild(p);
                 } else {
                     errs.forEach(([code, count]) => {
