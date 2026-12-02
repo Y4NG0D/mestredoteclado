@@ -1,0 +1,444 @@
+        /* ==========================================================================
+           VARIÁVEIS GLOBAIS DE TEMA
+           ========================================================================== */
+        :root {
+            --bg-color: #0f172a;
+            --key-bg: #1e293b;
+            --key-border: #334155;
+            --key-text: #cbd5e1;
+            --primary: #3b82f6;
+            --correct: #10b981;
+            --wrong: #ef4444;
+            --technique-error: #eab308;
+            --accent: #8b5cf6;
+        }
+
+        /* Variáveis do Modo de Alto Contraste (Acessibilidade) */
+        body.high-contrast {
+            --bg-color: #000000;
+            --key-bg: #111111;
+            --key-border: #ffffff;
+            --key-text: #ffffff;
+            --primary: #ffff00;
+            --correct: #00ff00;
+            --wrong: #ff0000;
+        }
+
+        /* ==========================================================================
+           ESTILOS BASE
+           ========================================================================== */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: #f8fafc;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            transition: all 0.3s ease;
+        }
+
+        body.large-font {
+            font-size: 1.2rem;
+        }
+
+        .code-font { 
+            font-family: 'Fira Code', monospace; 
+        }
+
+        /* ==========================================================================
+           ANIMAÇÕES (KEYFRAMES)
+           ========================================================================== */
+        @keyframes pulse-glow {
+            0%, 100% { 
+                box-shadow: 0 0 10px rgba(59, 130, 246, 0.5); 
+            }
+            50% { 
+                box-shadow: 0 0 20px rgba(59, 130, 246, 0.9); 
+            }
+        }
+
+        @keyframes shake {
+            0%, 100% { 
+                transform: translateX(0); 
+            }
+            25% { 
+                transform: translateX(-5px); 
+            }
+            50% { 
+                transform: translateX(5px); 
+            }
+            75% { 
+                transform: translateX(-5px); 
+            }
+        }
+
+        @keyframes float-up {
+            0% { 
+                opacity: 0; 
+                transform: translateY(20px); 
+            }
+            100% { 
+                opacity: 1; 
+                transform: translateY(0); 
+            }
+        }
+
+        @keyframes combo-pop {
+            0% { 
+                transform: scale(0.5); 
+                opacity: 0; 
+            }
+            50% { 
+                transform: scale(1.5); 
+                opacity: 1; 
+            }
+            100% { 
+                transform: scale(1) translateY(-50px); 
+                opacity: 0; 
+            }
+        }
+
+        /* ==========================================================================
+           COMPONENTES DO JOGO
+           ========================================================================== */
+        
+        /* Ocultar input nativo mantendo o foco do navegador mobile e desktop */
+        #hidden-input {
+            position: absolute;
+            opacity: 0;
+            top: -1000px;
+            left: -1000px;
+        }
+
+        /* Contêiner principal do teclado virtual */
+        .keyboard-container {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 20px;
+            background: #0b1120;
+            border-radius: 12px;
+            border: 2px solid #1e293b;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+            max-width: 1000px;
+            margin: 0 auto;
+            transition: all 0.3s;
+        }
+
+        .kb-row {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        /* Estilização Individual das Teclas (Aspecto 3D) */
+        .key {
+            position: relative;
+            background: var(--key-bg);
+            border: 1px solid var(--key-border);
+            border-bottom: 4px solid var(--bg-color);
+            border-radius: 6px;
+            color: var(--key-text);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            flex: 1 1 0; min-width: 0; height: 55px; overflow: hidden; white-space: nowrap;
+            user-select: none;
+            transition: all 0.1s;
+        }
+
+        body.large-font .key { 
+            height: 65px; font-size: 1rem; 
+        }
+
+        /* Posições dos caracteres na tecla (Principal, Shift, AltGr) */
+        .key span.main-char { 
+            font-size: 1.1rem; 
+            margin-top: auto; 
+        }
+        .key span.shift-char { 
+            font-size: 0.75rem; 
+            position: absolute; 
+            top: 4px; 
+            left: 6px; 
+            color: #94a3b8; 
+        }
+        .key span.altgr-char { 
+            font-size: 0.75rem; 
+            position: absolute; 
+            bottom: 4px; 
+            right: 6px; 
+            color: #94a3b8; 
+        }
+
+        /* Estados dinâmicos das Teclas via JavaScript */
+        .key.active { 
+            background: var(--primary); 
+            color: #000; 
+            box-shadow: 0 0 15px var(--primary); 
+            transform: translateY(3px); 
+            border-bottom: 1px solid var(--primary); 
+        }
+        .key.correct { 
+            background: var(--correct); 
+            color: #000; 
+        }
+        .key.wrong { 
+            background: var(--wrong); 
+            color: #fff; 
+            animation: shake 0.3s ease-in-out; 
+        }
+        .key.technique-error { 
+            background: var(--technique-error); 
+            color: #000; 
+        }
+
+        /* Cores Pedagógicas para os Dedos (Mapeamento Muscular) */
+        .finger-l-pinky { border-top: 2px solid #ec4899; }
+        .finger-l-ring { border-top: 2px solid #8b5cf6; }
+        .finger-l-middle { border-top: 2px solid #3b82f6; }
+        .finger-l-index { border-top: 2px solid #10b981; }
+        .finger-thumb { border-top: 2px solid #f59e0b; }
+        .finger-r-index { border-top: 2px solid #10b981; }
+        .finger-r-middle { border-top: 2px solid #3b82f6; }
+        .finger-r-ring { border-top: 2px solid #8b5cf6; }
+        .finger-r-pinky { border-top: 2px solid #ec4899; }
+
+        /* Dimensões específicas para manter o padrão físico ABNT2 */
+        .key-space { flex: 7 1 0; }
+        .key-backspace { flex: 1.5 1 0; }
+        .key-tab { flex: 1.5 1 0; }
+        .key-caps { flex: 2.25 1 0; }
+        .key-enter { flex: 2.5 1 0; }
+        .key-lshift { flex: 1.25 1 0; }
+        .key-rshift { flex: 2.75 1 0; }
+        .key-ctrl, .key-alt, .key-win { flex: 1.5 1 0; }
+        .kb-row-home { padding-right: 10%; }
+
+        /* ==========================================================================
+           ÁREA DE EXIBIÇÃO DE TEXTO
+           ========================================================================== */
+        .text-display {
+            font-size: 1.8rem;
+            line-height: 1.6;
+            background: var(--key-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.5);
+            margin-bottom: 30px;
+            position: relative; white-space: pre-wrap; max-height: 18rem; overflow-y: auto;
+        }
+
+        body.large-font .text-display { 
+            font-size: 2.2rem; 
+        }
+
+        /* Span individual de cada caractere a ser digitado */
+        .char { 
+            display: inline-block; 
+            border-bottom: 2px solid transparent; 
+            transition: color 0.1s; 
+        }
+        .char.typed-correct { 
+            color: var(--correct); 
+        }
+        .char.typed-wrong { 
+            color: var(--wrong); 
+            background: rgba(239, 68, 68, 0.2); 
+            border-radius: 2px; 
+        }
+        .char.current { 
+            color: #fff; 
+            border-bottom: 2px solid var(--primary); 
+            animation: pulse-glow 1.5s infinite; 
+        }
+        .char.untyped { 
+            color: #64748b; 
+        }
+
+        /* ==========================================================================
+           UI E GAMIFICAÇÃO
+           ========================================================================== */
+        .progress-bar-container { 
+            width: 100%; 
+            background: #334155; 
+            border-radius: 999px; 
+            height: 12px; 
+            overflow: hidden; 
+            margin-top: 8px; 
+        }
+        .progress-bar-fill { 
+            height: 100%; 
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6); 
+            transition: width 0.5s ease-out; 
+        }
+
+        /* Mapa de Calor de Erros */
+        .heatmap-grid { 
+            display: grid; 
+            grid-template-columns: repeat(12, 1fr); 
+            gap: 4px; 
+            margin-top: 15px; 
+        }
+        .heat-cell { 
+            padding: 8px; 
+            text-align: center; 
+            border-radius: 4px; 
+            font-weight: bold; 
+            font-size: 0.8rem; 
+            color: white; 
+        }
+
+        /* SPA Flow (Telas) */
+        .screen { display: none !important; }
+        .screen.active-screen { display: block !important; animation: float-up 0.4s ease-out; }
+        #screen-game.active-screen { display: flex !important; flex-direction: column; }
+
+        /* Sistema de Conquistas (Badges) */
+        .badge { 
+            filter: grayscale(100%); 
+            opacity: 0.5; 
+            transition: all 0.3s; 
+        }
+        .badge.unlocked { 
+            filter: grayscale(0%); 
+            opacity: 1; 
+            transform: scale(1.1); 
+            box-shadow: 0 0 10px rgba(255,215,0,0.5); 
+            border-radius: 50%;
+        }
+
+        /* Popups de Combo de Digitação */
+        #combo-container { 
+            pointer-events: none; 
+            position: absolute; 
+            top: 50%; 
+            left: 50%; 
+            transform: translate(-50%, -50%); 
+            z-index: 100; 
+        }
+        .combo-text { 
+            font-size: 4rem; 
+            font-weight: 900; 
+            color: #fbbf24; 
+            text-shadow: 0 0 20px #b45309; 
+            animation: combo-pop 1s forwards; 
+        }
+
+        /* Rodapé Fixo */
+        footer { 
+            margin-top: auto; 
+            border-top: 1px solid #1e293b; 
+        }
+
+        /* ==========================================================================
+           AJUSTES ADICIONAIS (correções de layout e acessibilidade)
+           ========================================================================== */
+        /* O teclado ocupa toda a largura disponível (limitada pelo max-width original).
+           Sem isto, margin:auto num flex em coluna o encolhia ao tamanho do conteúdo. */
+        .keyboard-container { width: 100%; box-sizing: border-box; }
+
+        /* Rótulos de teclas de controle menores para caberem em qualquer largura */
+        .key.key-backspace span.main-char, .key.key-tab span.main-char, .key.key-caps span.main-char,
+        .key.key-enter span.main-char, .key.key-ctrl span.main-char, .key.key-alt span.main-char,
+        .key.key-win span.main-char, .key.key-lshift span.main-char, .key.key-rshift span.main-char { font-size: 0.8rem; }
+        .key.key-backspace span.main-char { font-size: 0.7rem; }
+
+        /* Palavra inteira nunca quebra no meio da linha */
+        .word { display: inline-block; white-space: nowrap; }
+
+        /* Marca tátil das teclas F e J, centralizada na base da tecla */
+        .key .bump {
+            position: absolute;
+            bottom: 2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 16px;
+            height: 3px;
+            background: #64748b;
+            border-radius: 999px;
+            opacity: 0.8;
+        }
+
+        /* Tecla destacada: todos os textos internos legíveis sobre o fundo claro */
+        .key.active span { color: #000; }
+
+        /* Alto contraste: textos secundários mais legíveis */
+        body.high-contrast .char.untyped { color: #d1d5db; }
+        body.high-contrast .key span.shift-char,
+        body.high-contrast .key span.altgr-char { color: #ffffff; }
+
+        /* Telas pequenas / tablets: teclado compacto, sem estourar a largura */
+        @media (max-width: 720px) {
+            .keyboard-container { padding: 8px; gap: 3px; }
+            .kb-row { gap: 3px; }
+            .key { height: 40px; font-size: 0.6rem; padding: 3px 1px; border-radius: 4px; }
+            .key span.main-char { font-size: 0.8rem; }
+            .key.key-backspace span.main-char, .key.key-tab span.main-char, .key.key-caps span.main-char,
+            .key.key-enter span.main-char, .key.key-ctrl span.main-char, .key.key-alt span.main-char,
+            .key.key-win span.main-char, .key.key-lshift span.main-char, .key.key-rshift span.main-char { font-size: 0.45rem; }
+            /* Teclas estreitas demais para texto: usam símbolos */
+            .key.key-backspace span.main-char, .key.key-lshift span.main-char, .key.key-rshift span.main-char { font-size: 0; }
+            .key.key-backspace span.main-char::before { content: '\2326'; font-size: 0.8rem; }
+            .key.key-lshift span.main-char::before, .key.key-rshift span.main-char::before { content: '\21E7'; font-size: 0.9rem; }
+            .key span.shift-char, .key span.altgr-char { font-size: 0.5rem; }
+            .key span.shift-char { top: 2px; left: 3px; }
+            .key span.altgr-char { bottom: 2px; right: 3px; }
+            .text-display { font-size: 1.3rem; padding: 16px; }
+        }
+    
+        /* Troféus */
+        .trophy{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:14px;background:#1e293b;border:1px solid #334155;opacity:.65}
+        .trophy.got{opacity:1;border-color:var(--tc);box-shadow:0 10px 26px -16px var(--tc)}
+        .medal,.medal-sm{flex:none;display:grid;place-items:center;border-radius:50%;border:3px solid var(--tc,#64748b);color:var(--tc,#64748b);background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.18),transparent 55%),#0f172a}
+        .medal{width:54px;height:54px;font-size:1.35rem}
+        .medal-sm{width:40px;height:40px;font-size:1rem}
+        .trophy:not(.got) .medal{filter:grayscale(1)}
+        .trophy-bar{height:6px;border-radius:99px;background:#334155;overflow:hidden;margin-top:8px}
+        .trophy-bar>div{height:100%;background:var(--tc,#64748b)}
+        .key.pressed{transform:translateY(2px);filter:brightness(1.35)}
+        /* Desafio "sem olhar": teclado apagado e sem teclas destacadas */
+        body.blind .keyboard-container{opacity:.35}
+        body.blind .key.active{background:var(--key-bg);box-shadow:none;transform:none;border-bottom:4px solid var(--bg-color)}
+        body.blind .key.active span{color:inherit}
+        body.blind #finger-hint{display:none}
+    
+        .wrong-flash { background: rgba(239, 68, 68, .5); }
+        #certificate { display: none; }
+        @media print {
+            body > *:not(#certificate) { display: none !important; }
+            #certificate { display: block !important; color: #000; background: #fff; padding: 40px; font-family: Georgia, serif; }
+            #certificate h1 { font-size: 28px; text-align: center; margin-bottom: 4px; }
+            #certificate p { text-align: center; color: #444; }
+            #certificate table { width: 100%; margin-top: 24px; border-collapse: collapse; }
+            #certificate th, #certificate td { border-bottom: 1px solid #999; padding: 8px; text-align: left; font-size: 16px; }
+            html { filter: none !important; } body { background: #fff !important; }
+        }
+    
+/* ==========================================================================
+   Acessibilidade, etapas de ensino e tema claro (variáveis CSS, sem filtro)
+   ========================================================================== */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+#skip-link:focus { position: fixed; left: 8px; top: 8px; width: auto; height: auto; clip: auto; margin: 0; padding: 8px 12px; background: #1d4ed8; color: #fff; z-index: 100; border-radius: 6px; }
+:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+.screen:focus { outline: none; }
+body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+body.stage-infantil { font-size: 1.25rem; }
+body.stage-infantil button { min-height: 44px; }
+
+html.light-theme { --bg-color: #f1f5f9; --key-bg: #ffffff; --key-border: #cbd5e1; --key-text: #1e293b; --editor-bg: transparent; }
+html.light-theme body { color: #0f172a; }
+html.light-theme .keyboard-container { background: #e2e8f0; border-color: #cbd5e1; }
+html.light-theme footer { border-color: #cbd5e1; }
+html.light-theme .key span.shift-char, html.light-theme .key span.altgr-char { color: #64748b; }
+html.light-theme .trophy { background: #ffffff; border-color: #cbd5e1; }
+html.light-theme .trophy.got { border-color: var(--tc); }
+html.light-theme .trophy-bar { background: #e2e8f0; }
+html.light-theme .medal, html.light-theme .medal-sm { background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.6), transparent 55%), #f8fafc; }
+html.light-theme .progress-bar-container { background: #cbd5e1; }
+html.light-theme mark { background: #fde68a; color: #000; }
