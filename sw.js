@@ -1,6 +1,6 @@
 // Service worker: guarda a plataforma e as bibliotecas externas (Tailwind, FontAwesome, Tone.js, fontes) para uso offline.
 // Ao publicar uma nova versão, aumente o número em V para os alunos receberem as mudanças.
-const V = 'mestre-teclado-v6';
+const V = 'mestre-teclado-v7';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './icon.svg', './css/style.css', './css/theme-light.css',
   './js/data.js', './data/content.js', './data/journey-data.js', './js/utils.js', './js/profile.js', './js/a11y.js', './js/audio.js',
