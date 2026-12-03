@@ -37,7 +37,7 @@ js/    data utils profile a11y audio ui engine   (digitação e base)
 1. Envie **todos** os arquivos e pastas acima para a raiz do repositório.
 2. **Settings → Pages**: branch `main`, pasta `/ (root)`.
 3. Abra `https://SEU-USUARIO.github.io/SEU-REPOSITORIO/` uma vez com internet; depois funciona offline.
-4. Ao atualizar qualquer arquivo, aumente a versão em `sw.js` (`mestre-teclado-v6` → `v7`).
+4. Ao atualizar qualquer arquivo, aumente a versão em `sw.js` Ex: (`mestre-teclado-v6` → `v7`).
 
 Não abra os módulos soltos: os scripts dependem uns dos outros na ordem do `index.html`.
 
